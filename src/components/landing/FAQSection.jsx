@@ -10,8 +10,8 @@ const FAQSection = () => {
 
   return (
     <section className="faq-section">
-      <h2 className="section-title">FAQ</h2>
-      <p className="section-description">Accords with real supporter:</p>
+      <h2 className="section-title">Sekilas Tentang Maung Bot</h2>
+      <p className="section-description">Kenali Maung Bot sebagai layanan informasi Persib:</p>
       
       <div className="accordion">
         {landingData.faqs.map((faq, index) => (

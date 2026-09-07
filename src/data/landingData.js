@@ -1,8 +1,10 @@
 import ticketingImg from "../image/ticketing.jpg";
 import membershipImg from "../image/membership.jpg";
 import scheduleImg from "../image/schedule.jpg";
-import merchImg from "../image/persib-logo2.png";
+import merchImg from "../image/merch.png";
 import stadiumImg from "../image/stadium.jpg";
+import playerImg from "../image/persib-logo2.png"; 
+import historyImg from "../image/persib-logo2.png";
 import instagramIcon from "../image/instagram3.png";
 import linkedinIcon from "../image/linkedin3.png";
 import youtubeIcon from "../image/youtube2.png";
@@ -23,47 +25,56 @@ export const landingData = {
     {
       name: "Rian Hidayat",
       username: "@rian_bobotoh",
-      text: "Gak perlu lagi nunggu admin medsos bales DM buat tau jadwal tanding. Tanya Maung Bot, detik itu juga dapet jawabannya. Mantap!"
+      text: "Gak perlu bingung cari info jadwal pertandingan. Tinggal buka Maung Bot dan pilih informasi yang dibutuhkan. Mantap!"
     },
+
     {
       name: "Siti Aminah",
       username: "@sitia_persib",
-      text: "Pertama kali beli tiket online agak bingung, tapi dibimbing langkah demi langkah sama bot-nya. Sangat membantu buat fans awam kaya saya."
+      text: "Pertama kali cari informasi tiket agak bingung, tapi Maung Bot membantu memberikan informasi yang saya butuhkan dengan lebih mudah."
     },
+
     {
       name: "Budi Santoso",
       username: "@budi_viking",
-      text: "Akurasi infonya juara. Soal regulasi stadion yang sering berubah pun Maung Bot selalu update. Wajib pakai sih kalau mau nonton ke GBLA."
+      text: "Kalau mau cari informasi tentang aturan stadion, tinggal pilih menunya di Maung Bot. Jadi lebih praktis."
     },
+
     {
       name: "Kang Mus",
       username: "@muslihat_bdg",
-      text: "Asli ini ngebantu banget buat cek klasemen sama statistik pemain tanpa harus buka-buka web lain. Edun pisan Maung Bot!"
+      text: "Ngebantu banget buat cari informasi Persib tanpa harus mencari satu-satu. Tinggal pilih menu yang sesuai."
     }
   ],
   useCases: [
-    { image: ticketingImg, title: "Ticketing", desc: "How to buy" },
-    { image: membershipImg, title: "MemberSIB", desc: "Benefits" },
-    { image: scheduleImg, title: "Match Schedule", desc: "Who is next" },
-    { image: merchImg, title: "Merchandise", desc: "Limited editions" },
-    { image: stadiumImg, title: "Stadium Rules", desc: "Forbidden items" },
+    { image: ticketingImg, title: "Ticketing", desc: "Ticket information" },
+    { image: membershipImg, title: "MemberSIB", desc: "Membership information" },
+    { image: scheduleImg, title: "Match Schedule", desc: "Match information" },
+    { image: merchImg, title: "Merchandise", desc: "Product information" },
+    { image: stadiumImg, title: "Stadium", desc: "Stadium information" },
+    { image: playerImg, title: "Players", desc: "Current players" },
+    { image: historyImg, title: "History", desc: "Club achievements" },
   ],
   faqs: [
+    {
+    question: "Apa itu Maung Bot?",
+    answer: "Maung Bot merupakan chatbot Customer Service Persib Bandung yang membantu pengguna memperoleh informasi terkait layanan dan informasi Persib melalui percakapan berbasis menu."
+    },
     { 
       question: "Apakah Maung Bot tersedia 24 jam?", 
-      answer: "Tentu, Maung Bot tersedia 24 jam sehari, 7 hari seminggu untuk menjawab seluruh pertanyaan Bobotoh secara instan." 
+      answer: "Maung Bot dapat digunakan kapan saja untuk memperoleh informasi yang tersedia dalam layanan chatbot." 
     },
     { 
       question: "Informasi apa saja yang bisa ditanyakan?", 
-      answer: "Persib Bandung akan segera mengumumkan seluruh informasi. Mulai dari jadwal, tiket, merchandise, hingga aturan stadion. Informasi yang diberikan merupakan respons dari knowledge base resmi Maung Bot." 
+      answer: "Informasi yang dapat ditanyakan meliputi jadwal, tiket, merchandise, keanggotaan, hingga aturan stadion. Jawaban diberikan berdasarkan data informasi yang tersedia dalam sistem Maung Bot." 
     },
     { 
       question: "Seberapa akurat jawaban Maung Bot?", 
-      answer: "Sangat akurat karena didukung oleh teknologi Retrieval-Augmented Generation (RAG) yang menarik data langsung dari dokumen resmi klub." 
+      answer: "Jawaban Maung Bot mengikuti informasi dan alur percakapan yang telah ditentukan dalam sistem, sehingga informasi yang diberikan disesuaikan dengan data yang tersedia." 
     },
     { 
-      question: "Apakah saya perlu akun untuk menggunakan Maung Bot?", 
-      answer: "Beberapa fitur umum bisa diakses tanpa akun, namun untuk bantuan tiket dan keanggotaan spesifik, disarankan untuk login." 
+      question: "Bagaimana cara menggunakan Maung Bot?", 
+      answer: "Login ke akun terlebih dahulu, kemudian pilih menu atau informasi yang ingin diketahui melalui layanan Maung Bot." 
     },
   ],
   footerSocials: [
