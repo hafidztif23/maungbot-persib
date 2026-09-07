@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { landingData } from '../../data/landingData';
 
 const FAQSection = () => {
-  const [openIndex, setOpenIndex] = useState(1);
+  const [openIndex, setOpenIndex] = useState(0);
 
   const toggleFAQ = (index) => {
     setOpenIndex(openIndex === index ? null : index);

@@ -61,12 +61,12 @@ export const landingData = {
     answer: "Maung Bot merupakan chatbot Customer Service Persib Bandung yang membantu pengguna memperoleh informasi terkait layanan dan informasi Persib melalui percakapan berbasis menu."
     },
     { 
-      question: "Apakah Maung Bot tersedia 24 jam?", 
-      answer: "Maung Bot dapat digunakan kapan saja untuk memperoleh informasi yang tersedia dalam layanan chatbot." 
+      question: "Apakah Maung Bot dapat menjawab semua pertanyaan?", 
+      answer: "Maung Bot menyediakan informasi sesuai dengan layanan dan alur percakapan yang telah tersedia dalam sistem. Pertanyaan di luar layanan tersebut tidak dapat diproses oleh Maung Bot." 
     },
     { 
       question: "Informasi apa saja yang bisa ditanyakan?", 
-      answer: "Informasi yang dapat ditanyakan meliputi jadwal, tiket, merchandise, keanggotaan, hingga aturan stadion. Jawaban diberikan berdasarkan data informasi yang tersedia dalam sistem Maung Bot." 
+      answer: "Informasi yang dapat ditanyakan meliputi jadwal dan hasil pertandingan musiman, tiket dan e-voucher, merchandise persib, keanggotaan memberSIB dan passport Persib, sejarah perjuangan Persib Bandung, hingga tentang stadion GBLA dan Si Jalak Harupat. Jawaban diberikan berdasarkan data informasi yang tersedia dalam sistem Maung Bot." 
     },
     { 
       question: "Seberapa akurat jawaban Maung Bot?", 
