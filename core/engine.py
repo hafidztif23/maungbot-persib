@@ -1,139 +1,134 @@
 import logging
-from core.loader import get_nodes
-from core.session import (
-    get_session,
-    save_session,
-    save_session_waiting,
+
+from core.db import engine as db_engine
+from core.fsm_repo import (
+    ENTRY_MENU,
+    ENTRY_WELCOME,
+    get_node,
+    get_option_target,
+    get_menu_items,
 )
+from core.session import get_session, save_session
 from core.dispatcher import dispatch
 from core.formatter import format_response
 
 logger = logging.getLogger(__name__)
 
+# ENTRY POINT
 def process_input(id_account: int, user_input: str) -> str:
     user_input = user_input.strip()
     session = get_session(id_account)
 
-    if session["waiting_input"]:
-        return _handle_waiting_input(id_account, user_input, session)
+    with db_engine.connect() as conn:
+        node = get_node(conn, id_fsm=session["id_fsm"]) if session["id_fsm"] else None
 
-    return _handle_menu_input(id_account, user_input, session)
+        if node is None or node["type"] == "terminal_state":
+            logger.warning("Sesi akun %s tidak valid, reset ke '%s'", id_account, ENTRY_MENU)
+            entry = _get_entry(conn)
+            save_session(id_account, entry["id_fsm"])
+            return _render_menu(conn, entry)
 
-def _handle_waiting_input(id_account: int, user_input: str, session: dict) -> str:
-    action = session["pending_action"]
-    param_key = session["pending_param_key"]
-    back_to   = session["pending_back_to"]
+        if session["waiting_input"] and node["type"] == "transitional_state":
+            return _handle_waiting_input(conn, id_account, user_input, node)
 
-    params = {param_key: user_input}
-    result = dispatch(action, params, id_account)
+        return _handle_menu_input(conn, id_account, user_input, node)
 
-    nodes = get_nodes()
-    _transition_to(id_account, back_to, nodes)
-    back_node = nodes[back_to]
+def get_initial_message(id_account: int) -> str:
+    with db_engine.connect() as conn:
+        welcome = get_node(conn, nama_state=ENTRY_WELCOME)
+        if welcome is None:
+            raise RuntimeError(f"Node '{ENTRY_WELCOME}' tidak ditemukan di database")
+        return _execute_node(conn, id_account, welcome)
 
-    response = format_response(action, result)
-    response += "\n\n" + _render_menu(back_node)
-    return response
+# HANDLER INPUT
+def _handle_waiting_input(conn, id_account: int, user_input: str, node: dict) -> str:
+    action = node["action"]
+    slot = next(iter(node["params"]), None)
 
-def _handle_menu_input(id_account: int, user_input: str, session: dict) -> str:
-    nodes        = get_nodes()
-    current_node = session["current_node"]
-    node         = nodes.get(current_node)
+    result = dispatch(action, {slot: user_input}, id_account) if slot else None
 
-    if node is None:
-        logger.error(f"Node '{current_node}' tidak ditemukan, reset ke user_menu_utama")
-        return _execute_node(id_account, "user_menu_utama", nodes["user_menu_utama"], nodes)
+    back = _resolve_back(conn, node)
+    _transition_to(id_account, back)
+    return format_response(action, result) + "\n\n" + _render_menu(conn, back)
 
-    options = node.get("options", {})
-    next_node_id = options.get(user_input)
+def _handle_menu_input(conn, id_account: int, user_input: str, node: dict) -> str:
+    target_id = get_option_target(conn, node["id_fsm"], user_input)
 
-    if next_node_id is None:
-        invalid_msg = (
+    if target_id is None:
+        return (
             f"Pilihan '{user_input}' tidak tersedia. "
-            f"Silakan pilih dari opsi yang ada.\n\n"
+            f"Silakan pilih dari opsi yang ada.\n\n" + _render_menu(conn, node)
         )
-        return invalid_msg + _render_menu(node)
 
-    next_node = nodes.get(next_node_id)
+    next_node = get_node(conn, id_fsm=target_id)
     if next_node is None:
-        logger.error(f"Target node '{next_node_id}' tidak terdefinisi")
-        return "Terjadi kesalahan sistem. Silakan coba lagi.\n\n" + _render_menu(node)
+        logger.error("Target node id_fsm=%s tidak ditemukan", target_id)
+        return "Terjadi kesalahan sistem. Silakan coba lagi.\n\n" + _render_menu(conn, node)
 
-    return _execute_node(id_account, next_node_id, next_node, nodes)
+    return _execute_node(conn, id_account, next_node)
 
-def _execute_node(
-    id_account: int,
-    node_id: str,
-    node: dict,
-    nodes: dict,
-) -> str:
+# NODE EXECUTION
+def _execute_node(conn, id_account: int, node: dict) -> str:
     node_type = node["type"]
 
     if node_type == "menu_state":
-        return _execute_menu_state(id_account, node_id, node)
-
-    if node_type == "terminal_state":
-        return _execute_terminal(id_account, node_id, node, nodes)
+        save_session(id_account, node["id_fsm"])
+        return _render_menu(conn, node)
 
     if node_type == "transitional_state":
-        return _execute_transitional(id_account, node_id, node)
+        save_session(id_account, node["id_fsm"], waiting_input=True)
+        return node["message"] or ""
 
-    logger.error(f"Tipe node tidak dikenal: '{node_type}' pada node '{node_id}'")
+    if node_type == "terminal_state":
+        return _execute_terminal(conn, id_account, node)
+
+    logger.error("Tipe node tidak dikenal: '%s' (id_fsm=%s)", node_type, node["id_fsm"])
     return "Terjadi kesalahan sistem."
 
-def _execute_menu_state(id_account: int, node_id: str, node: dict) -> str:
-    save_session(id_account, node_id)
-    return _render_menu(node)
-
-def _execute_terminal(
-    id_account: int,
-    node_id: str,
-    node: dict,
-    nodes: dict,
-) -> str:
-    action  = node["action"]
-    params  = node.get("params", {})
-    back_to = node["back_to"]
+def _execute_terminal(conn, id_account: int, node: dict) -> str:
+    action = node["action"]
+    params = node["params"]
 
     if action == "static":
-        params = {"content": node.get("content", "")}
+        params = {"content": node["content"] or ""}
 
     result = dispatch(action, params, id_account)
 
-    _transition_to(id_account, back_to, nodes)
-    back_node = nodes[back_to]
+    back = _resolve_back(conn, node)
+    _transition_to(id_account, back)
+    return format_response(action, result) + "\n\n" + _render_menu(conn, back)
 
-    response = format_response(action, result)
-    response += "\n\n" + _render_menu(back_node)
-    return response
-
-def _execute_transitional(id_account: int, node_id: str, node: dict) -> str:
-    save_session_waiting(
-        id_account=id_account,
-        current_node=node_id,
-        pending_action=node["action"],
-        pending_param_key=node["param_key"],
-        pending_back_to=node["back_to"],
+def _transition_to(id_account: int, target_node: dict) -> None:
+    save_session(
+        id_account,
+        target_node["id_fsm"],
+        waiting_input=(target_node["type"] == "transitional_state"),
     )
-    return node["message"]
 
-def _transition_to(id_account: int, target_id: str, nodes: dict) -> None:
-    target_node = nodes[target_id]
+# HELPER
+def _get_entry(conn) -> dict:
+    entry = get_node(conn, nama_state=ENTRY_MENU)
+    if entry is None:
+        raise RuntimeError(f"Node '{ENTRY_MENU}' tidak ditemukan di database")
+    return entry
 
-    if target_node["type"] == "transitional_state":
-        save_session_waiting(
-            id_account=id_account,
-            current_node=target_id,
-            pending_action=target_node["action"],
-            pending_param_key=target_node["param_key"],
-            pending_back_to=target_node["back_to"],
-        )
-    else:
-        save_session(id_account, target_id)
 
-def _render_menu(node: dict) -> str:
-    return node.get("message", "")
+def _resolve_back(conn, node: dict) -> dict:
+    """Node tujuan back_to; jika tidak valid, fallback ke menu utama."""
+    back = get_node(conn, id_fsm=node["back_to"]) if node.get("back_to") else None
+    if back is None:
+        logger.error("back_to tidak valid pada node '%s', fallback ke menu utama", node["nama_state"])
+        back = _get_entry(conn)
+    return back
 
-def get_initial_message(id_account: int) -> str:
-    nodes = get_nodes()
-    return _execute_node(id_account, "user_sambutan", nodes["user_sambutan"], nodes)
+
+def _render_menu(conn, node: dict) -> str:
+    if node["type"] != "menu_state":
+        return node["message"] or ""
+
+    items = get_menu_items(conn, node["id_fsm"])
+    lines = [
+        f"0. Kembali ke {label}" if key == "0" else f"{key}. {label}"
+        for key, label in items
+    ]
+    return (node["message"] or "") + "\n\n" + "\n".join(lines)

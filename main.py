@@ -1,19 +1,11 @@
-from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from core.loader import load_tree
 from routes import auth, chat, fsm_admin
-
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    load_tree()
-    yield
 
 app = FastAPI(
     title="MaungBot FSM API",
-    description="Chatbot customer service Persib Bandung berbasis Hierarchical Finite State Machine",
-    version="2.0.0",
-    lifespan=lifespan,
+    description="Chatbot customer service Persib Bandung berbasis Finite State Machine",
+    version="2.1.0",
 )
 
 app.add_middleware(

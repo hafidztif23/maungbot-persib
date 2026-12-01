@@ -1,99 +1,58 @@
 from sqlalchemy import text
 from core.db import engine
+from core.fsm_repo import ENTRY_MENU
 
 def get_session(id_account: int) -> dict:
     with engine.connect() as conn:
         row = conn.execute(
             text("""
-                SELECT current_node, waiting_input,
-                       pending_action, pending_param_key, pending_back_to
-                FROM fsm_session
-                WHERE id_account = :id_account
+                SELECT s.id_fsm, n.nama_state AS current_node, s.waiting_input
+                FROM fsm_session s
+                LEFT JOIN fsm_node n ON n.id_fsm = s.id_fsm
+                WHERE s.id_account = :a
             """),
-            {"id_account": id_account}
-        ).fetchone()
+            {"a": id_account},
+        ).mappings().fetchone()
 
     if row is None:
         return _default_session()
+    return dict(row)
 
-    return {
-        "current_node":      row[0],
-        "waiting_input":     row[1],
-        "pending_action":    row[2],
-        "pending_param_key": row[3],
-        "pending_back_to":   row[4],
-    }
-
-def save_session(id_account: int, current_node: str) -> None:
+def save_session(id_account: int, id_fsm: int, waiting_input: bool = False) -> None:
     with engine.begin() as conn:
         conn.execute(
             text("""
-                INSERT INTO fsm_session
-                    (id_account, current_node, waiting_input,
-                     pending_action, pending_param_key, pending_back_to, updated_at)
-                VALUES
-                    (:id_account, :current_node, FALSE,
-                     NULL, NULL, NULL, NOW())
+                INSERT INTO fsm_session (id_account, id_fsm, waiting_input, updated_at)
+                VALUES (:a, :f, :w, NOW())
                 ON CONFLICT (id_account) DO UPDATE SET
-                    current_node    = EXCLUDED.current_node,
-                    waiting_input   = FALSE,
-                    pending_action  = NULL,
-                    pending_param_key = NULL,
-                    pending_back_to = NULL,
-                    updated_at      = NOW()
+                    id_fsm        = EXCLUDED.id_fsm,
+                    waiting_input = EXCLUDED.waiting_input,
+                    updated_at    = NOW()
             """),
-            {"id_account": id_account, "current_node": current_node}
-        )
-
-def save_session_waiting(
-    id_account: int,
-    current_node: str,
-    pending_action: str,
-    pending_param_key: str,
-    pending_back_to: str,
-) -> None:
-    with engine.begin() as conn:
-        conn.execute(
-            text("""
-                INSERT INTO fsm_session
-                    (id_account, current_node, waiting_input,
-                     pending_action, pending_param_key, pending_back_to, updated_at)
-                VALUES
-                    (:id_account, :current_node, TRUE,
-                     :pending_action, :pending_param_key, :pending_back_to, NOW())
-                ON CONFLICT (id_account) DO UPDATE SET
-                    current_node      = EXCLUDED.current_node,
-                    waiting_input     = TRUE,
-                    pending_action    = EXCLUDED.pending_action,
-                    pending_param_key = EXCLUDED.pending_param_key,
-                    pending_back_to   = EXCLUDED.pending_back_to,
-                    updated_at        = NOW()
-            """),
-            {
-                "id_account":       id_account,
-                "current_node":     current_node,
-                "pending_action":   pending_action,
-                "pending_param_key": pending_param_key,
-                "pending_back_to":  pending_back_to,
-            }
+            {"a": id_account, "f": id_fsm, "w": waiting_input},
         )
 
 def reset_session(id_account: int) -> None:
-    save_session(id_account, "user_menu_utama")
-
+    """Kembalikan sesi ke menu utama."""
+    with engine.begin() as conn:
+        conn.execute(
+            text("""
+                INSERT INTO fsm_session (id_account, id_fsm, waiting_input, updated_at)
+                SELECT :a, id_fsm, FALSE, NOW() FROM fsm_node WHERE nama_state = :entry
+                ON CONFLICT (id_account) DO UPDATE SET
+                    id_fsm        = EXCLUDED.id_fsm,
+                    waiting_input = FALSE,
+                    updated_at    = NOW()
+            """),
+            {"a": id_account, "entry": ENTRY_MENU},
+        )
 
 def delete_session(id_account: int) -> None:
     with engine.begin() as conn:
         conn.execute(
-            text("DELETE FROM fsm_session WHERE id_account = :id_account"),
-            {"id_account": id_account}
+            text("DELETE FROM fsm_session WHERE id_account = :a"),
+            {"a": id_account},
         )
 
 def _default_session() -> dict:
-    return {
-        "current_node":      "user_menu_utama",
-        "waiting_input":     False,
-        "pending_action":    None,
-        "pending_param_key": None,
-        "pending_back_to":   None,
-    }
+    return {"id_fsm": None, "current_node": None, "waiting_input": False}
