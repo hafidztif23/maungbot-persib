@@ -9,15 +9,13 @@ REQUIRED_FIELDS = {
     "transitional_state": ["message", "action", "param_key", "back_to"],
 }
 
-MAX_LEN = 50  # sesuai VARCHAR(50) pada nama_state, param_key, param_value, option_key
+MAX_LEN = 50
 _ID_PATTERN = re.compile(r"[a-z0-9_]+")
-
 
 class NodeValidationError(ValueError):
     def __init__(self, errors: list[str]):
         self.errors = errors
         super().__init__("Validasi node gagal:\n" + "\n".join(f"  - {e}" for e in errors))
-
 
 def _filled(value) -> bool:
     if value is None:
@@ -28,9 +26,7 @@ def _filled(value) -> bool:
         return len(value) > 0
     return True
 
-
 def collect_node_errors(payload: dict) -> list[str]:
-    """Validasi struktur node tanpa akses DB. Mengembalikan daftar pesan error."""
     errors: list[str] = []
 
     node_id = (payload.get("id") or "").strip()
@@ -81,22 +77,12 @@ def collect_node_errors(payload: dict) -> list[str]:
 
     return errors
 
-
 def validate_node(payload: dict) -> None:
-    """Versi yang melempar NodeValidationError (dipakai unit test)."""
     errors = collect_node_errors(payload)
     if errors:
         raise NodeValidationError(errors)
 
-
 def validate_references(conn, payload: dict) -> list[str]:
-    """
-    Validasi yang membutuhkan database:
-      - target setiap opsi harus sudah terdefinisi dan memiliki label
-      - back_to harus sudah terdefinisi
-      - node yang sedang menjadi target menu tidak boleh dikosongkan labelnya
-    Catatan: node target harus dibuat lebih dulu daripada node yang merujuknya.
-    """
     errors: list[str] = []
     node_id = payload.get("id")
     own_label = (payload.get("label") or "").strip()
